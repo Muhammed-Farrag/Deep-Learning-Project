@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dr. Stitch - Medical AI Assistant</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    
+    <div class="app-container">
+        
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                </svg>
+            </div>
+
+            <div class="sidebar-content">
+                <button id="new-chat-btn" class="sidebar-action">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    <span>New Chat</span>
+                </button>
+
+                <div class="sidebar-divider"></div>
+
+                <div class="sidebar-stats">
+                    <div class="stat-item">
+                        <span class="stat-label">Session</span>
+                        <span id="session-id" class="stat-value">...</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Queries</span>
+                        <span id="query-count" class="stat-value">0</span>
+                    </div>
+                </div>
+
+                <button id="clear-chat-btn" class="sidebar-btn">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                    <span>Clear</span>
+                </button>
+
+                <button id="export-btn" class="sidebar-btn">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    <span>Export</span>
+                </button>
+
+                <div class="sidebar-divider"></div>
+
+                <button id="help-btn" class="sidebar-btn sidebar-btn-help">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span>Help Guide</span>
+                </button>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="watermark">
+                    <svg class="watermark-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                    <span>Powered by Stitch</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Chat -->
+        <main class="chat-main">
+            
+            <!-- Empty State -->
+            <div id="empty-state" class="empty-state">
+                <div class="empty-state-content">
+                    <div class="brand-logo">
+                        <svg viewBox="0 0 120 120" fill="none">
+                            <path d="M60 10L100 35L100 85L60 110L20 85L20 35L60 10Z" stroke="url(#gradient)" stroke-width="2" fill="none"/>
+                            <circle cx="60" cy="60" r="20" fill="url(#gradient)" opacity="0.3"/>
+                            <defs>
+                                <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#8b5cf6"/>
+                                    <stop offset="100%" stop-color="#3b82f6"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    </div>
+                    
+                    <h1 class="brand-title">Dr. Stitch</h1>
+                    <p class="brand-subtitle">Your AI Medical Information Assistant 💊</p>
+                    
+                    <div class="example-prompts">
+                        <button class="example-prompt" data-query="What is aspirin used for?">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                            <span>What is aspirin used for?</span>
+                        </button>
+                        
+                        <button class="example-prompt" data-query="Interaction between aspirin and warfarin?">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16l2.879-2.879m0 0a3 3 0 104.243-4.242 3 3 0 00-4.243 4.242zM21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span>Interaction between aspirin and warfarin?</span>
+                        </button>
+                        
+                        <button class="example-prompt" data-query="Can I take metformin with alcohol?">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                            </svg>
+                            <span>Can I take metformin with alcohol?</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messages Container -->
+            <div id="messages-container" class="messages-container hidden">
+                <div id="chat-messages" class="chat-messages"></div>
+                
+                <!-- Loading Indicator -->
+                <div id="loading-indicator" class="loading-indicator hidden">
+                    <div class="loading-spinner"></div>
+                    <span>Analyzing...</span>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="input-wrapper">
+                <div class="input-container">
+                    <textarea 
+                        id="user-input" 
+                        class="message-input" 
+                        placeholder="Ask about drug interactions..."
+                        rows="1"
+                    ></textarea>
+                    <button id="send-btn" class="send-btn">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+        </main>
+
+    </div>
+
+    <!-- Help Guide Modal -->
+    <div id="help-modal" class="modal hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📘 How to Get the Best Answers from Dr. Stitch</h2>
+                <button id="close-modal" class="modal-close">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <section class="guide-section">
+                    <h3>💡 Tips for Better Results</h3>
+                    <ul class="guide-list">
+                        <li><strong>Be specific:</strong> Mention exact drug names instead of generic terms</li>
+                        <li><strong>State your concern:</strong> Ask about interactions, side effects, or usage</li>
+                        <li><strong>Provide context:</strong> Mention if you're asking about combinations</li>
+                        <li><strong>One topic at a time:</strong> Focus on one drug or interaction per query</li>
+                    </ul>
+                </section>
+
+                <section class="guide-section">
+                    <h3>✅ Good Examples</h3>
+                    <div class="example-queries">
+                        <div class="example-query good">
+                            <svg fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"/>
+                            </svg>
+                            <span>"What is the interaction between aspirin and warfarin?"</span>
+                        </div>
+                        <div class="example-query good">
+                            <svg fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"/>
+                            </svg>
+                            <span>"Can I take metformin with alcohol?"</span>
+                        </div>
+                        <div class="example-query good">
+                            <svg fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"/>
+                            </svg>
+                            <span>"What are the side effects of ibuprofen?"</span>
+                        </div>
+                        <div class="example-query good">
+                            <svg fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"/>
+                            </svg>
+                            <span>"Does lisinopril interact with NSAIDs?"</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="guide-section">
+                    <h3>❌ Avoid These</h3>
+                    <div class="example-queries">
+                        <div class="example-query bad">
+                            <svg fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"/>
+                            </svg>
+                            <span>"Tell me everything about drugs" <em>(Too vague)</em></span>
+                        </div>
+                        <div class="example-query bad">
+                            <svg fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"/>
+                            </svg>
+                            <span>"Should I stop my medication?" <em>(Medical advice - consult your doctor)</em></span>
+                        </div>
+                        <div class="example-query bad">
+                            <svg fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"/>
+                            </svg>
+                            <span>"Medicine" <em>(No context or question)</em></span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="guide-section guide-warning">
+                    <h3>⚠️ Important Reminder</h3>
+                    <p>Dr. Stitch provides evidence-based pharmaceutical information for educational purposes. <strong>Always consult your healthcare provider</strong> before making any medical decisions or changes to your treatment plan.</p>
+                </section>
+
+                <section class="guide-section">
+                    <h3>🎯 What Dr. Stitch Can Help With</h3>
+                    <div class="capabilities-grid">
+                        <div class="capability-card">
+                            <span class="capability-icon">💊</span>
+                            <span>Drug Information</span>
+                        </div>
+                        <div class="capability-card">
+                            <span class="capability-icon">⚡</span>
+                            <span>Drug Interactions</span>
+                        </div>
+                        <div class="capability-card">
+                            <span class="capability-icon">🍎</span>
+                            <span>Food Interactions</span>
+                        </div>
+                        <div class="capability-card">
+                            <span class="capability-icon">🔍</span>
+                            <span>Safety Information</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="modal-footer">
+                <button id="got-it-btn" class="modal-action-btn">Got it, thanks! 🚀</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
