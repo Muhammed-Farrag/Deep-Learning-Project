@@ -123,42 +123,100 @@ def chat():
         conversation_context = session_manager.get_context_window(session_id, window_size=3)
         
         # ========================================================================
-        # EXECUTE 7-STEP RAG PIPELINE
+        # NEW FLOW: Model -> FAISS -> RAG
         # ========================================================================
         
         logger.info(f"Processing query: {chat_request.query[:50]}...")
         
-        rag_result = rag_engine.process_query(
-            query=chat_request.query,
-            history=None  # Can pass conversation context if needed
-        )
+        # STEP 1: Check intent first (greeting/identity bypass the flow)
+        intent_classifier = rag_engine.intent_classifier
+        intent = intent_classifier.classify(chat_request.query)
         
-        logger.info(f"RAG Pipeline completed: {rag_result['pipeline_steps']}")
-        
-        # ========================================================================
-        # HANDLE DIFFERENT INTENTS
-        # ========================================================================
-        
-        if rag_result['intent'] == 'greeting':
+        if intent == 'greeting':
             response_text = PromptTemplates.get_greeting()
             source = 'System'
             warnings = []
+            rag_result = {
+                'intent': 'greeting',
+                'confidence_score': 1.0,
+                'pipeline_steps': {'step1_intent': 'greeting'}
+            }
             
-        elif rag_result['intent'] == 'identity':
+        elif intent == 'identity':
             response_text = PromptTemplates.get_identity()
             source = 'System'
             warnings = []
+            rag_result = {
+                'intent': 'identity',
+                'confidence_score': 1.0,
+                'pipeline_steps': {'step1_intent': 'identity'}
+            }
             
-        else:  # Medical query
-            context = rag_result['retrieved_context']
-            source = rag_result['source']
+        else:  # Medical query - Execute Model -> FAISS -> RAG flow
+            response_text = None
+            source = 'Model'
+            warnings = []
+            context = None
+            rag_result = None
             
-            if not context:
-                response_text = PromptTemplates.get_no_context()
-                warnings = []
-            else:
-                # Generate safe response with decorator
-                response_text, warnings = generate_safe_response(context, chat_request.query)
+            # ========================================================================
+            # STEP 1: Try Model First (Direct Generation)
+            # ========================================================================
+            try:
+                from app.services.model_service import generate_response as model_generate, is_model_available
+                
+                if is_model_available():
+                    logger.info("🔄 Step 1: Attempting direct model generation (no context)...")
+                    # Try model with empty context first (pure model generation)
+                    model_response = model_generate("", chat_request.query, max_length=150, temperature=0.5, use_context=False)
+                    
+                    if model_response and len(model_response.strip()) > 20:  # Valid response
+                        # Apply basic safety checks
+                        from app.services.safety import _apply_safety_checks
+                        validated = _apply_safety_checks(model_response, "")
+                        if validated:
+                            from app.services.interaction_validator import redundancy_penalty
+                            redundancy_score = redundancy_penalty(validated)
+                            if redundancy_score >= 0.5:  # Not too repetitive
+                                response_text = validated
+                                source = 'Model'
+                                logger.info("✅ Step 1 SUCCESS: Model generated response directly")
+                                rag_result = {
+                                    'intent': 'medical',
+                                    'confidence_score': 0.85,  # High confidence for direct model
+                                    'pipeline_steps': {'step1_method': 'direct_model', 'step1_success': True}
+                                }
+            except Exception as e:
+                logger.warning(f"Step 1 (Model) failed: {e}")
+            
+            # ========================================================================
+            # STEP 2: If Model Failed, Try FAISS Retrieval
+            # ========================================================================
+            if not response_text:
+                logger.info("🔄 Step 2: Model failed, trying FAISS retrieval...")
+                
+                rag_result = rag_engine.process_query(
+                    query=chat_request.query,
+                    history=None
+                )
+                
+                logger.info(f"Step 2 completed: FAISS retrieved {len(rag_result.get('retrieved_context', ''))} chars")
+                
+                context = rag_result['retrieved_context']
+                source = rag_result['source']
+                
+                if not context:
+                    response_text = PromptTemplates.get_no_context()
+                    warnings = []
+                else:
+                    # ========================================================================
+                    # STEP 3: Use RAG (Model with Retrieved Context, or Template Fallback)
+                    # ========================================================================
+                    logger.info("🔄 Step 3: Using RAG with retrieved context...")
+                    response_text = generate_safe_response(context, chat_request.query, use_model=True)
+                    source = f"RAG-{source}"  # Mark as RAG-enhanced
+                    warnings = []  # Warnings handled in safety checks
+                    logger.info("✅ Step 3 SUCCESS: RAG response generated")
 
         # ========================================================================
         # ADD TO SESSION HISTORY

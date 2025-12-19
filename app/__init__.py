@@ -68,6 +68,15 @@ def create_app(config: Optional[dict] = None) -> Flask:
         # Store services in app extensions
         app.extensions['session_manager'] = SessionManager()
         app.extensions['rag_engine'] = RAGEngine()
+        
+        # Optionally pre-load the model (comment out if you want lazy loading)
+        try:
+            from app.services.model_service import load_model
+            app.logger.info("Pre-loading Stitch03 model...")
+            load_model()  # This will cache the model
+            app.logger.info("✓ Model pre-loaded successfully")
+        except Exception as e:
+            app.logger.warning(f"Could not pre-load model: {e}. Model will be loaded on first use.")
     
     @app.route('/')
     def index():

@@ -15,14 +15,24 @@ gunicorn==21.2.0
 # Utilities
 python-dotenv==1.0.0
 
+# Web Search (using ddgs - renamed from duckduckgo-search)
+ddgs>=6.0.0
+requests>=2.31.0
+
 # Optional: Real FAISS (uncomment for production)
 # faiss-cpu>=1.7.4  # or faiss-gpu for GPU support
 
-# Optional: Real Model Integration (uncomment when ready)
-# torch>=2.0.0
-# transformers>=4.35.0
-# sentence-transformers>=2.2.2
-# huggingface-hub>=0.19.0
+# Model Integration - Stitch03 Fine-tuned Model
+torch>=2.0.0
+transformers>=4.35.0
+sentence-transformers>=2.2.2
+huggingface-hub>=0.19.0
+accelerate>=0.20.0
+
+# LangChain for RAG Pipeline
+langchain>=0.1.0
+langchain-community>=0.0.20
+langchain-core>=0.1.0
 
 # Testing (optional)
 # pytest>=7.4.0

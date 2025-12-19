@@ -65,6 +65,8 @@ pip3 install --no-cache-dir --force-reinstall pydantic numpy
 pip3 install -r requirements.txt
 ```
 
+**Note**: Web search uses the `ddgs` package (DuckDuckGo Search). It's included in requirements.txt and will be installed automatically. No API key is required!
+
 ### **3. Run Server**
 
 ```bash
@@ -81,6 +83,7 @@ Server starts on: **http://localhost:5002**
 - ✅ **7-Step RAG Pipeline** with real algorithms
 - ✅ **Cosine Similarity** search (NumPy)
 - ✅ **Evidence Gap Detection** (confidence scoring)
+- ✅ **Web Search Integration** (DuckDuckGo with fallback)
 - ✅ **Safety Guardrails** (decorator pattern)
 - ✅ **Session Management** (multi-turn conversations)
 - ✅ **Pydantic Validation** (type-safe API)
